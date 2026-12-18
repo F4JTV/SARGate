@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SARGate
+GenericName=406 MHz beacon decoder and APRS gateway
+Comment=Decodes Cospas-Sarsat 406 MHz distress beacons from receiver audio and relays their position to APRS
+Exec=sargate
+Icon=sargate
+Terminal=false
+Categories=HamRadio;Network;Utility;
+Keywords=Cospas-Sarsat;406;EPIRB;ELT;PLB;beacon;APRS;Direwolf;KISS;SAR;

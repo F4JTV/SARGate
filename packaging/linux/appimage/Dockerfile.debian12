@@ -1,0 +1,21 @@
+# Build environment for the SARGate AppImage, aarch64 (or x86_64 on request).
+# Used by packaging/linux/make_appimage.sh; not meant to be run by hand.
+#
+# The official Qt binaries for Linux arm64 are built on Ubuntu 24.04
+# (glibc 2.39), so they would raise the floor too high. Debian 12 and its own
+# Qt 6.4 give glibc 2.36 instead: Raspberry Pi OS Bookworm, Debian 12,
+# Ubuntu 22.10 and newer.
+FROM docker.io/library/debian:12
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build git ca-certificates curl file binutils xz-utils \
+        qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+        qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
+        libgl-dev libegl-dev libxkbcommon-dev \
+        qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+        qml6-module-qtquick-window qml6-module-qtquick-templates \
+        qml6-module-qtqml-workerscript qt6-qpa-plugins libxcb-cursor0 libpulse0 \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV SARGATE_QMAKE=/usr/lib/qt6/bin/qmake

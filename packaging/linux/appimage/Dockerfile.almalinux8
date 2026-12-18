@@ -1,0 +1,37 @@
+# Build environment for the SARGate AppImage, x86_64.
+# Used by packaging/linux/make_appimage.sh; not meant to be run by hand.
+#
+# AlmaLinux 8 ships glibc 2.28 and libstdc++ from GCC 8. Everything built
+# here (SARGate with gcc-toolset-13, and the official Qt binaries, which are
+# built on RHEL 8 as well) only needs those, so the AppImage starts on any
+# distribution with glibc 2.28 or newer.
+FROM docker.io/library/almalinux:8
+
+ARG QT_VERSION=6.8.3
+
+RUN dnf -y install dnf-plugins-core epel-release \
+ && dnf config-manager --set-enabled powertools \
+ && dnf -y install \
+        gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ gcc-toolset-13-binutils \
+        make git file findutils which xz \
+        python3.11 python3.11-pip \
+        mesa-libGL-devel mesa-libEGL-devel libglvnd-devel \
+        libxkbcommon-devel libxkbcommon-x11 \
+        fontconfig freetype dbus-libs glib2 \
+        libX11 libX11-xcb libxcb libSM libICE \
+        xcb-util xcb-util-cursor xcb-util-image xcb-util-keysyms \
+        xcb-util-renderutil xcb-util-wm \
+        pulseaudio-libs pulseaudio-libs-glib2 alsa-lib \
+ && dnf clean all
+
+# CMake < 4: Qt 6.8's CMake files predate CMake 4.
+WORKDIR /tmp
+RUN python3.11 -m pip install --no-cache-dir "aqtinstall>=3.2" "cmake>=3.24,<4" ninja \
+ && python3.11 -m aqt install-qt linux desktop "${QT_VERSION}" linux_gcc_64 -m qtmultimedia --outputdir /opt/qt \
+ && ln -s "/opt/qt/${QT_VERSION}/gcc_64" /opt/qt/current \
+ && test -d /opt/qt/current/qml/QtQuick/Controls \
+ && test -d /opt/qt/current/plugins/multimedia \
+ && rm -f /tmp/aqtinstall.log
+
+ENV PATH=/opt/rh/gcc-toolset-13/root/usr/bin:/usr/local/bin:$PATH \
+    SARGATE_QMAKE=/opt/qt/current/bin/qmake
