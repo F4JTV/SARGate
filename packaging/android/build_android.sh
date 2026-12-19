@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Builds the SARGate APK (arm64-v8a) with Qt for Android, on Linux.
 #
+# The integrated modem is Dire Wolf 1.8.1 compiled in, with Oboe for the
+# audio (fetched by CMake from GitHub) and the USB host API for the PTT:
+# network access is needed for the first build (git and patch too).
+#
 # Required (environment or defaults below):
 #   QT_ANDROID        Qt for Android kit with Qt Multimedia,
 #                     e.g. ~/Qt/6.8.3/android_arm64_v8a
@@ -36,6 +40,8 @@ if [[ -z "$ANDROID_NDK_ROOT" ]]; then
 fi
 [[ -d "$ANDROID_NDK_ROOT" ]] || die "Android NDK not found (set ANDROID_NDK_ROOT)"
 command -v ninja >/dev/null 2>&1 || die "ninja is required (sudo apt install ninja-build)"
+command -v git >/dev/null 2>&1 || die "git is required to fetch Dire Wolf (sudo apt install git)"
+command -v patch >/dev/null 2>&1 || die "patch is required (sudo apt install patch)"
 command -v keytool >/dev/null 2>&1 || die "keytool not found: install a JDK 17 and set JAVA_HOME"
 
 if [[ -z "${QT_ANDROID_KEYSTORE_PATH:-}" ]]; then
@@ -52,6 +58,62 @@ if [[ -z "${QT_ANDROID_KEYSTORE_PATH:-}" ]]; then
     export QT_ANDROID_KEYSTORE_KEY_PASS=android
     echo "Signing with the Android debug key ($KS)"
 fi
+
+"$ROOT/scripts/fetch_direwolf.sh" || die "Could not fetch or patch the Dire Wolf sources"
+
+# The manifest: Qt's own template for this Qt version, generated on every run
+# so it never lags behind the Qt installed, completed with what CMake has no
+# property for:
+#  - the foreground service (android/src/org/sargate/app/KeepAliveService.java)
+#    that keeps the 406 MHz receiver, the integrated modem and APRS-IS going
+#    with the screen off, declared with every type it may pick at run time;
+#  - android.app.background_running = true: otherwise Qt suspends its event
+#    loop when the activity leaves the screen, timers and sockets included;
+#  - the USB host feature (optional) for the PTT through a CM108 sound card
+#    or a USB serial adapter.
+# The permissions themselves come from CMakeLists.txt (qt_add_android_permission).
+TEMPLATE="$QT_ANDROID/src/android/templates/AndroidManifest.xml"
+GENERATED="$ROOT/android/AndroidManifest.xml"
+rm -f "$GENERATED"
+[[ -f "$TEMPLATE" ]] || die "Qt's manifest template not found at $TEMPLATE"
+python3 - "$TEMPLATE" "$GENERATED" <<'PYEOF2'
+import re, sys
+import xml.etree.ElementTree as ET
+template, target = sys.argv[1], sys.argv[2]
+text = open(template, encoding="utf-8").read()
+activity_end = re.search(r'^([ \t]*)</activity>', text, re.M)
+if activity_end is None:
+    sys.exit("no </activity> in the template")
+indent = activity_end.group(1) + "    "
+bg = re.compile(r'(<meta-data\s+android:name="android.app.background_running"\s+android:value=")false(")', re.S)
+if bg.search(text):
+    text = bg.sub(r'\1true\2', text)
+else:
+    insert = (f"{indent}<!-- Added by build_android.sh: keep the Qt event loop running off screen. -->\n"
+              f'{indent}<meta-data android:name="android.app.background_running" android:value="true"/>\n')
+    text = text[:activity_end.start()] + insert + text[activity_end.start():]
+app_end = re.search(r'^([ \t]*)</application>', text, re.M)
+if app_end is None:
+    sys.exit("no </application> in the template")
+indent = app_end.group(1) + "    "
+service = (f"{indent}<!-- Added by build_android.sh: the foreground service of KeepAliveService.java. -->\n"
+           f'{indent}<service android:name="org.sargate.app.KeepAliveService" android:exported="false"\n'
+           f'{indent}         android:foregroundServiceType="microphone|specialUse|dataSync">\n'
+           f'{indent}    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"\n'
+           f'{indent}              android:value="Cospas-Sarsat 406 MHz distress beacon receiver and amateur radio APRS gateway kept running with the screen off"/>\n'
+           f'{indent}</service>\n')
+text = text[:app_end.start()] + service + text[app_end.start():]
+app_start = re.search(r'^([ \t]*)<application\b', text, re.M)
+if app_start is None:
+    sys.exit("no <application> in the template")
+indent = app_start.group(1)
+feature = (f"{indent}<!-- Added by build_android.sh: USB host, for the PTT (not required). -->\n"
+           f'{indent}<uses-feature android:name="android.hardware.usb.host" android:required="false"/>\n')
+text = text[:app_start.start()] + feature + text[app_start.start():]
+ET.fromstring(text.encode("utf-8"))
+open(target, "w", encoding="utf-8").write(text)
+PYEOF2
+echo "Manifest: Qt's template + service, background running, USB host -> android/AndroidManifest.xml"
 
 VERSION="$(sed -n 's/^[[:space:]]*VERSION[[:space:]]\+\([0-9.]\+\).*/\1/p' "$ROOT/CMakeLists.txt" | head -1)"
 echo "SARGate $VERSION - Qt: $QT_ANDROID - NDK: $ANDROID_NDK_ROOT"

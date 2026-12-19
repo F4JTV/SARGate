@@ -235,6 +235,111 @@ UI = {
     "Connecting to %1:%2": "Connexion à %1:%2",
     "Connected to %1:%2": "Connecté à %1:%2",
     "%1: connected to %2:%3": "%1 : connecté à %2:%3",
+    # ---- Integrated modem (Dire Wolf) ----
+    "Each decoded beacon with an encoded position is sent as an APRS object, on RF through the integrated modem (Dire Wolf built in) or a TNC program (Direwolf, UZ7HO SoundModem...), and/or on APRS-IS.":
+        "Chaque balise décodée avec une position codée est envoyée comme objet APRS, en RF par le modem intégré (Dire Wolf embarqué) ou un programme TNC (Direwolf, UZ7HO SoundModem...), et/ou sur APRS-IS.",
+    "Integrated modem (Dire Wolf)": "Modem intégré (Dire Wolf)",
+    "Restart": "Redémarrer",
+    "Test transmission": "Émission de test",
+    "Sends an APRS status packet (\">SARGate ... test\") on the air, to check the audio level and the PTT":
+        "Émet un paquet de statut APRS (« >SARGate ... test ») pour vérifier le niveau audio et le PTT",
+    "Set a valid callsign first": "Indiquez d'abord un indicatif valide",
+    "Modem": "Modem",
+    "Integrated modem": "Modem intégré",
+    "Dire Wolf %1, built in": "Dire Wolf %1, embarqué",
+    "Configuration": "Configuration",
+    "From these settings": "Selon ces réglages",
+    "My own direwolf.conf": "Mon propre direwolf.conf",
+    "Transmit audio": "Audio émission",
+    "Transmit audio device": "Périphérique audio d'émission",
+    "Receive": "Réception",
+    "Listen to the radio": "Écouter la radio",
+    "Receive audio": "Audio réception",
+    "Receive audio device": "Périphérique audio de réception",
+    "Sample rate": "Échantillonnage",
+    "Speed": "Vitesse",
+    "1200 baud (VHF APRS)": "1200 bauds (APRS VHF)",
+    "300 baud (HF APRS)": "300 bauds (APRS HF)",
+    "PTT": "PTT",
+    "VOX (no PTT line)": "VOX (pas de ligne PTT)",
+    "Serial port, RTS": "Port série, RTS",
+    "Serial port, DTR": "Port série, DTR",
+    "CM108 GPIO (USB sound card)": "GPIO CM108 (carte son USB)",
+    "Serial port": "Port série",
+    "GPIO": "GPIO",
+    "3 on most interfaces": "3 sur la plupart des interfaces",
+    "CM108 GPIO pin": "Broche GPIO du CM108",
+    "HID device": "Périphérique HID",
+    "found automatically": "trouvé automatiquement",
+    "CM108 HID device": "Périphérique HID du CM108",
+    "TX delay": "TX delay",
+    "ms of flags before the data": "ms de fanions avant les données",
+    "TX delay in milliseconds": "TX delay en millisecondes",
+    "TX tail": "TX tail",
+    "ms of flags after the data": "ms de fanions après les données",
+    "TX tail in milliseconds": "TX tail en millisecondes",
+    "File": "Fichier",
+    "full path of direwolf.conf": "chemin complet de direwolf.conf",
+    "Dire Wolf configuration file": "Fichier de configuration Dire Wolf",
+    "Radio channel": "Canal radio",
+    "CHANNEL the objects are sent on": "CHANNEL sur lequel les objets sont émis",
+    "Dire Wolf channel": "Canal Dire Wolf",
+    "The modem hears the channel and waits for it to be clear before transmitting, as Dire Wolf does on its own.":
+        "Le modem écoute le canal et attend qu'il soit libre avant d'émettre, comme Dire Wolf seul.",
+    "Transmit only: the modem does not listen, its input is silence. Use it when the 406 MHz receiver takes the sound card input (a phone, or one sound card for both).":
+        "Émission seule : le modem n'écoute pas, son entrée est du silence. À utiliser quand le récepteur 406 MHz occupe l'entrée de la carte son (un téléphone, ou une seule carte son pour les deux).",
+    "PTT through the first CM108 USB sound card found.":
+        "PTT par la première carte son USB CM108 trouvée.",
+    "PTT through the first USB serial adapter found (CDC, FTDI, CP210x, CH34x, PL2303).":
+        "PTT par le premier adaptateur série USB trouvé (CDC, FTDI, CP210x, CH34x, PL2303).",
+    "Android asks for permission the first time.":
+        "Android demande l'autorisation la première fois.",
+    "USB devices: %1": "Périphériques USB : %1",
+    "none": "aucun",
+    "DCD": "DCD",
+    "Sound cards": "Cartes son",
+    "Read the list of sound cards again": "Relire la liste des cartes son",
+    "Hide direwolf.conf": "Masquer direwolf.conf",
+    "Show direwolf.conf": "Afficher direwolf.conf",
+    "Written to %1 when the modem starts.": "Écrit dans %1 au démarrage du modem.",
+    "No valid callsign: the modem configuration says MYCALL N0CALL.":
+        "Pas d'indicatif valide : la configuration du modem indique MYCALL N0CALL.",
+    "The output sound card \"%1\" is not connected.":
+        "La carte son de sortie « %1 » n'est pas branchée.",
+    "The input sound card \"%1\" is not connected.":
+        "La carte son d'entrée « %1 » n'est pas branchée.",
+    "System default": "Défaut du système",
+    "%1 (not connected)": "%1 (non branchée)",
+    "Modem core is %1; wait for it to stop before starting it again":
+        "Le cœur du modem est %1 ; attendez son arrêt avant de le redémarrer",
+    "stopping": "en cours d'arrêt",
+    "running": "en marche",
+    "Cannot read %1": "Impossible de lire %1",
+    "Starting Dire Wolf %1": "Démarrage de Dire Wolf %1",
+    "Running, %1": "En marche, %1",
+    "Running, %1, transmit only": "En marche, %1, émission seule",
+    "The modem configuration file %1 does not exist":
+        "Le fichier de configuration du modem %1 n'existe pas",
+    "Integrated modem: %1 declares no CHANNEL %2, the channel frames are sent on":
+        "Modem intégré : %1 ne déclare pas de CHANNEL %2, le canal d'émission des trames",
+    "Integrated modem: %1": "Modem intégré : %1",
+    "The modem configuration could not be written: %1":
+        "La configuration du modem n'a pas pu être écrite : %1",
+    "Integrated modem: starting Dire Wolf %1 with %2":
+        "Modem intégré : démarrage de Dire Wolf %1 avec %2",
+    "%1 - next attempt in %2 s": "%1 - nouvel essai dans %2 s",
+    "Integrated modem: channel %1 is not a radio channel of the configuration, nothing can be sent":
+        "Modem intégré : le canal %1 n'est pas un canal radio de la configuration, rien ne peut être émis",
+    "Integrated modem running: %1, channel %2": "Modem intégré en marche : %1, canal %2",
+    "Dire Wolf could not start: %1": "Dire Wolf n'a pas pu démarrer : %1",
+    "Dire Wolf stopped after a fault%1": "Dire Wolf s'est arrêté après une erreur%1",
+    "Integrated modem stopped": "Modem intégré arrêté",
+    "Integrated modem: the frame was refused (channel %1)":
+        "Modem intégré : trame refusée (canal %1)",
+    "No TNC selected": "Aucun TNC choisi",
+    "Test packet not sent": "Paquet de test non émis",
+    "Test packet sent via %1": "Paquet de test émis via %1",
+    "Test packet sent via %1 at %2": "Paquet de test émis via %1 à %2",
 }
 
 NUMERUS = {
@@ -244,6 +349,10 @@ NUMERUS = {
     "%n beacon(s)": ("%n balise", "%n balises"),
     "%n object(s) sent": ("%n objet envoyé", "%n objets envoyés"),
     "%n entries": ("%n entrée", "%n entrées"),
+    "%n frame(s) sent": ("%n trame émise", "%n trames émises"),
+    "%n heard": ("%n entendue", "%n entendues"),
+    "Integrated modem turned off: %n frame(s) not sent": ("Modem intégré arrêté : %n trame non émise", "Modem intégré arrêté : %n trames non émises"),
+    "Integrated modem not running yet: frame held (%n waiting)": ("Modem intégré pas encore en marche : trame en attente (%n en attente)", "Modem intégré pas encore en marche : trame en attente (%n en attente)"),
 }
 
 FIELD = {

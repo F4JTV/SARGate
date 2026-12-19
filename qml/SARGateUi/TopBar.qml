@@ -86,7 +86,7 @@ Rectangle {
         }
         StatusPill {
             visible: !Theme.compact && Gateway.tncMode !== 0
-            caption: Gateway.tncMode === 1 ? qsTr("KISS") : qsTr("AGWPE")
+            caption: Gateway.tncMode === 1 ? qsTr("KISS") : Gateway.tncMode === 2 ? qsTr("AGWPE") : qsTr("Modem")
             status: Gateway.tncState
             detail: Gateway.tncStatus
             onClicked: root.gatewayClicked()

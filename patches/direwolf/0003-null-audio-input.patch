@@ -1,0 +1,271 @@
+diff -ruN a/src/audio.c b/src/audio.c
+--- a/src/audio.c	2026-12-19 08:02:25.001765282 +0100
++++ b/src/audio.c	2026-12-19 08:03:32.506395299 +0100
+@@ -90,6 +90,7 @@
+ 
+ #include "audio.h"
+ #include "audio_stats.h"
++#include "dtime_now.h"
+ #include "textcolor.h"
+ #include "dtime_now.h"
+ #include "demod.h"		/* for alevel_t & demod_get_audio_level() */
+@@ -132,6 +133,8 @@
+ 
+ 	int udp_sock;			/* UDP socket for receiving data */
+ 
++	double null_next;		/* AUDIO_IN_TYPE_NULL: when the next block of silence is due. */
++
+ } adev[MAX_ADEVS];
+ 
+ 
+@@ -308,6 +311,15 @@
+ 	      }
+ 	    } 
+ 
++	    /* Embedded host: "null" gives silence at the real sample rate, for a */
++	    /* modem that only transmits while another program uses the sound */
++	    /* card input.  (ALSA's own null device returns silence as fast as */
++	    /* it is read, which keeps a processor core busy.) */
++
++	    if (strcasecmp(pa->adev[a].adevice_in, "null") == 0) {
++	      adev[a].g_audio_in_type = AUDIO_IN_TYPE_NULL;
++	    }
++
+ /* Let user know what is going on. */
+ 
+ 	    /* If not specified, the device names should be "default". */
+@@ -445,6 +457,18 @@
+ 	    
+ 	        break;
+ 
++/*
++ * Silence, see audio_get().  Blocks of 10 ms.
++ */
++	      case AUDIO_IN_TYPE_NULL:
++
++	        adev[a].inbuf_size_in_bytes = (pa->adev[a].samples_per_sec / 100) *
++			pa->adev[a].num_channels * (pa->adev[a].bits_per_sample / 8);
++	        if (adev[a].inbuf_size_in_bytes < 100) adev[a].inbuf_size_in_bytes = 100;
++	        if (adev[a].inbuf_size_in_bytes > 32768) adev[a].inbuf_size_in_bytes = 32768;
++	        adev[a].null_next = 0;
++	        break;
++
+ 	      default:
+ 
+ 	        text_color_set(DW_COLOR_ERROR);
+@@ -1263,6 +1287,40 @@
+ 	    }
+ 
+ 	    break;
++
++/*
++ * Silence at the real sample rate.  The deadline advances by the length
++ * of each block, so the average rate is exact however coarse the sleep;
++ * after a stall of more than a second it starts again from now rather
++ * than catching up in a burst.
++ */
++	  case AUDIO_IN_TYPE_NULL:
++
++	    while (adev[a].inbuf_next >= adev[a].inbuf_len) {
++	      int bytes_per_frame = save_audio_config_p->adev[a].num_channels * save_audio_config_p->adev[a].bits_per_sample / 8;
++	      int frames = adev[a].inbuf_size_in_bytes / bytes_per_frame;
++	      double now = dtime_monotonic();
++
++	      if (adev[a].null_next == 0 || now - adev[a].null_next > 1.0) {
++	        adev[a].null_next = now;
++	      }
++	      if (adev[a].null_next > now) {
++	        SLEEP_MS ((int)((adev[a].null_next - now) * 1000.0) + 1);
++	      }
++	      adev[a].null_next += (double)frames / save_audio_config_p->adev[a].samples_per_sec;
++
++	      memset (adev[a].inbuf_ptr, save_audio_config_p->adev[a].bits_per_sample == 8 ? 0x80 : 0,
++			frames * bytes_per_frame);
++
++	      audio_stats (a, 
++			save_audio_config_p->adev[a].num_channels, 
++			frames, 
++			save_audio_config_p->statistics_interval);
++
++	      adev[a].inbuf_len = frames * bytes_per_frame;
++	      adev[a].inbuf_next = 0;
++	    }
++	    break;
+ 	}
+ 
+ 
+@@ -1619,11 +1677,14 @@
+ 	for (a = 0; a < MAX_ADEVS; a++) {
+ 
+ #if USE_ALSA
+-	  if (adev[a].audio_in_handle != NULL && adev[a].audio_out_handle != NULL) {
++	  if (adev[a].audio_out_handle != NULL) {
+ 
+ 	    audio_wait (a);
+ 
+-	    snd_pcm_close (adev[a].audio_in_handle);
++	    /* No input handle when the input is not a sound card (null, stdin, UDP). */
++	    if (adev[a].audio_in_handle != NULL) {
++	      snd_pcm_close (adev[a].audio_in_handle);
++	    }
+ 	    snd_pcm_close (adev[a].audio_out_handle);
+ 
+ 	    adev[a].audio_in_handle = adev[a].audio_out_handle = NULL;
+diff -ruN a/src/audio.h b/src/audio.h
+--- a/src/audio.h	2026-12-19 08:02:25.001728035 +0100
++++ b/src/audio.h	2026-12-19 08:03:32.502896842 +0100
+@@ -43,7 +43,8 @@
+ enum audio_in_type_e {
+ 	AUDIO_IN_TYPE_SOUNDCARD,
+ 	AUDIO_IN_TYPE_SDR_UDP,
+-	AUDIO_IN_TYPE_STDIN };
++	AUDIO_IN_TYPE_STDIN,
++	AUDIO_IN_TYPE_NULL };	/* Embedded host: silence at the real sample rate. */
+ 
+ /* For option to try fixing frames with bad CRC. */
+ 
+diff -ruN a/src/audio_win.c b/src/audio_win.c
+--- a/src/audio_win.c	2026-12-19 08:02:25.001805641 +0100
++++ b/src/audio_win.c	2026-12-19 08:03:32.508325365 +0100
+@@ -65,6 +65,7 @@
+ 
+ #include "audio.h"
+ #include "audio_stats.h"
++#include "dtime_now.h"
+ #include "textcolor.h"
+ #include "ptt.h"
+ #include "demod.h"		/* for alevel_t & demod_get_audio_level() */
+@@ -146,6 +147,8 @@
+ 	int stream_len;
+ 	int stream_next;
+ 
++	double null_next;		/* AUDIO_IN_TYPE_NULL: when the next block of silence is due. */
++
+ 
+ /* For sound output. */
+ /* out_wavehdr.dwUser is used to keep track of output buffer state. */
+@@ -308,6 +311,11 @@
+ 	        snprintf (pa->adev[a].adevice_in, sizeof(pa->adev[a].adevice_in), "udp:%d", DEFAULT_UDP_AUDIO_PORT);
+ 	      }
+ 	    } 
++	    else if (strcasecmp(pa->adev[a].adevice_in, "null") == 0) {
++	      /* Embedded host: silence at the real sample rate, for a modem */
++	      /* that only transmits while another program uses the input. */
++	      A->g_audio_in_type = AUDIO_IN_TYPE_NULL;
++	    }
+ 	    else {
+ 	      A->g_audio_in_type = AUDIO_IN_TYPE_SOUNDCARD; 	
+ 
+@@ -672,6 +680,16 @@
+ 
+ 	         break;
+ 
++/*
++ * Silence, see audio_get().
++ */
++	       case AUDIO_IN_TYPE_NULL:
++
++	         A->stream_next = 0;
++	         A->stream_len = 0;
++	         A->null_next = 0;
++	         break;
++
+ 	       default:
+ 
+ 	         text_color_set(DW_COLOR_ERROR);
+@@ -887,6 +905,47 @@
+ 	    A->stream_next++;
+ 	    return (sample);
+ 	    break;
++
++/*
++ * Silence at the real sample rate, in blocks of up to 10 ms.  The deadline
++ * advances by the length of each block, so the average rate is exact
++ * however coarse Sleep() is; after a stall of more than a second it
++ * starts again from now rather than catching up in a burst.
++ */
++	  case AUDIO_IN_TYPE_NULL:
++
++	    while (A->stream_next >= A->stream_len) {
++	      int bytes_per_frame = save_audio_config_p->adev[a].num_channels * save_audio_config_p->adev[a].bits_per_sample / 8;
++	      int frames = save_audio_config_p->adev[a].samples_per_sec / 100;
++	      double now = dtime_monotonic();
++
++	      if (bytes_per_frame < 1) bytes_per_frame = 1;
++	      if (frames * bytes_per_frame > (int)sizeof(A->stream_data)) {
++	        frames = (int)sizeof(A->stream_data) / bytes_per_frame;
++	      }
++	      if (A->null_next == 0 || now - A->null_next > 1.0) {
++	        A->null_next = now;
++	      }
++	      if (A->null_next > now) {
++	        SLEEP_MS ((int)((A->null_next - now) * 1000.0) + 1);
++	      }
++	      A->null_next += (double)frames / save_audio_config_p->adev[a].samples_per_sec;
++
++	      memset (A->stream_data, save_audio_config_p->adev[a].bits_per_sample == 8 ? 0x80 : 0,
++			frames * bytes_per_frame);
++
++	      audio_stats (a, 
++			save_audio_config_p->adev[a].num_channels, 
++			frames, 
++			save_audio_config_p->statistics_interval);
++
++	      A->stream_len = frames * bytes_per_frame;
++	      A->stream_next = 0;
++	    }
++	    sample = A->stream_data[A->stream_next] & 0xff;
++	    A->stream_next++;
++	    return (sample);
++	    break;
+ /* 
+  * stdin.
+  */
+@@ -1123,27 +1182,32 @@
+ 
+             struct adev_s *A = &(adev[a]);
+ 
+-	    assert (A->audio_in_handle != 0);
+ 	    assert (A->audio_out_handle != 0);
+ 
+ 	    audio_wait (a);
+ 
+-/* Shutdown audio input. */
++/* Shutdown audio input.  Only a sound card has a handle (not null, stdin, UDP). */
+ 
+-	    waveInReset(A->audio_in_handle); 
+-	    waveInStop(A->audio_in_handle);
+-	    waveInClose(A->audio_in_handle);
+-	    A->audio_in_handle = 0;
+-
+-	    for (n = 0; n < NUM_IN_BUF; n++) {
+-
+-	      waveInUnprepareHeader (A->audio_in_handle, (LPWAVEHDR)(&(A->in_wavehdr[n])), sizeof(WAVEHDR));
+-	      A->in_wavehdr[n].dwFlags = 0;
+-	      free (A->in_wavehdr[n].lpData);
+- 	      A->in_wavehdr[n].lpData = NULL;
+-	    }
++	    if (A->g_audio_in_type == AUDIO_IN_TYPE_SOUNDCARD) {
++
++	      assert (A->audio_in_handle != 0);
++
++	      waveInReset(A->audio_in_handle); 
++	      waveInStop(A->audio_in_handle);
++
++	      for (n = 0; n < NUM_IN_BUF; n++) {
+ 
+-	    DeleteCriticalSection (&(A->in_cs));
++	        waveInUnprepareHeader (A->audio_in_handle, (LPWAVEHDR)(&(A->in_wavehdr[n])), sizeof(WAVEHDR));
++	        A->in_wavehdr[n].dwFlags = 0;
++	        free (A->in_wavehdr[n].lpData);
++ 	        A->in_wavehdr[n].lpData = NULL;
++	      }
++
++	      waveInClose(A->audio_in_handle);
++	      A->audio_in_handle = 0;
++
++	      DeleteCriticalSection (&(A->in_cs));
++	    }
+ 
+ 
+ /* Make sure all output buffers have been played then free them. */

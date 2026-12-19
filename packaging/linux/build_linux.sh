@@ -5,6 +5,10 @@
 #   packaging/linux/build_linux.sh            build (Release) into build-linux/
 #   packaging/linux/build_linux.sh --deps     install build dependencies first
 #   SARGATE_TESTS=1 packaging/linux/build_linux.sh   also build and run the tests
+#
+# The integrated modem is Dire Wolf 1.8.1 compiled in: its sources are
+# fetched and patched by scripts/fetch_direwolf.sh (git and patch needed,
+# and network access the first time).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -16,6 +20,7 @@ BUILD_DEPS=(
     qt6-base-dev qt6-declarative-dev qt6-multimedia-dev
     qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools
     libgl1-mesa-dev libxkbcommon-dev
+    libasound2-dev libudev-dev git patch
 )
 RUNTIME_DEPS=(
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts
@@ -27,6 +32,8 @@ if [[ "${1:-}" == "--deps" ]]; then
     sudo apt-get update
     sudo apt-get install -y "${BUILD_DEPS[@]}" "${RUNTIME_DEPS[@]}"
 fi
+
+"$ROOT/scripts/fetch_direwolf.sh"
 
 GENERATOR=()
 if command -v ninja >/dev/null 2>&1; then

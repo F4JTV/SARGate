@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fr_FR">
     <context>
+        <name>AudioDevices</name>
+        <message>
+            <source>System default</source>
+            <translation>Défaut du système</translation>
+        </message>
+    </context>
+    <context>
         <name>BeaconCard</name>
         <message>
             <source>SELF-TEST</source>
@@ -209,6 +216,21 @@
         <message>
             <source>Beacon details</source>
             <translation>Détail de la balise</translation>
+        </message>
+    </context>
+    <context>
+        <name>DirewolfEngine</name>
+        <message>
+            <source>Modem core is %1; wait for it to stop before starting it again</source>
+            <translation>Le cœur du modem est %1 ; attendez son arrêt avant de le redémarrer</translation>
+        </message>
+        <message>
+            <source>stopping</source>
+            <translation>en cours d'arrêt</translation>
+        </message>
+        <message>
+            <source>running</source>
+            <translation>en marche</translation>
         </message>
     </context>
     <context>
@@ -825,10 +847,6 @@
             <translation>Passerelle APRS</translation>
         </message>
         <message>
-            <source>Each decoded beacon with an encoded position is sent as an APRS object, on RF through a TNC program (Direwolf, UZ7HO SoundModem...) and/or on APRS-IS.</source>
-            <translation>Chaque balise décodée avec une position codée est envoyée en objet APRS, en RF via un programme TNC (Direwolf, UZ7HO SoundModem...) et/ou sur APRS-IS.</translation>
-        </message>
-        <message>
             <source>EXERCISE MODE</source>
             <translation>MODE EXERCICE</translation>
         </message>
@@ -1039,6 +1057,37 @@
             <source>Object name: the MMSI for EPIRB-MMSI beacons, otherwise the 9 characters of the 15 Hex ID that carry the beacon identity (the full Hex ID is in the comment). A beacon is sent at its first frame, again as soon as its position changes, then as a reminder while it keeps transmitting.</source>
             <translation>Nom de l'objet : le MMSI pour les balises EPIRB-MMSI, sinon les 9 caractères du Hex ID 15 qui portent l'identité de la balise (le Hex ID complet est dans le commentaire). Une balise est envoyée dès sa première trame, de nouveau dès que sa position change, puis en rappel tant qu'elle émet.</translation>
         </message>
+        <message>
+            <source>Each decoded beacon with an encoded position is sent as an APRS object, on RF through the integrated modem (Dire Wolf built in) or a TNC program (Direwolf, UZ7HO SoundModem...), and/or on APRS-IS.</source>
+            <translation>Chaque balise décodée avec une position codée est envoyée comme objet APRS, en RF par le modem intégré (Dire Wolf embarqué) ou un programme TNC (Direwolf, UZ7HO SoundModem...), et/ou sur APRS-IS.</translation>
+        </message>
+        <message>
+            <source>Integrated modem (Dire Wolf)</source>
+            <translation>Modem intégré (Dire Wolf)</translation>
+        </message>
+        <message>
+            <source>Restart</source>
+            <translation>Redémarrer</translation>
+        </message>
+        <message>
+            <source>Test transmission</source>
+            <translation>Émission de test</translation>
+        </message>
+        <message>
+            <source>Sends an APRS status packet ("&gt;SARGate ... test") on the air, to check the audio level and the PTT</source>
+            <translation>Émet un paquet de statut APRS (« &gt;SARGate ... test ») pour vérifier le niveau audio et le PTT</translation>
+        </message>
+        <message>
+            <source>Set a valid callsign first</source>
+            <translation>Indiquez d'abord un indicatif valide</translation>
+        </message>
+    </context>
+    <context>
+        <name>IntegratedModem</name>
+        <message>
+            <source>%1 (not connected)</source>
+            <translation>%1 (non branchée)</translation>
+        </message>
     </context>
     <context>
         <name>LevelMeter</name>
@@ -1098,6 +1147,246 @@
         <message>
             <source>Menu</source>
             <translation>Menu</translation>
+        </message>
+    </context>
+    <context>
+        <name>ModemCard</name>
+        <message>
+            <source>Integrated modem</source>
+            <translation>Modem intégré</translation>
+        </message>
+        <message>
+            <source>Dire Wolf %1, built in</source>
+            <translation>Dire Wolf %1, embarqué</translation>
+        </message>
+        <message>
+            <source>Configuration</source>
+            <translation>Configuration</translation>
+        </message>
+        <message>
+            <source>From these settings</source>
+            <translation>Selon ces réglages</translation>
+        </message>
+        <message>
+            <source>My own direwolf.conf</source>
+            <translation>Mon propre direwolf.conf</translation>
+        </message>
+        <message>
+            <source>Transmit audio</source>
+            <translation>Audio émission</translation>
+        </message>
+        <message>
+            <source>Transmit audio device</source>
+            <translation>Périphérique audio d'émission</translation>
+        </message>
+        <message>
+            <source>Receive</source>
+            <translation>Réception</translation>
+        </message>
+        <message>
+            <source>Listen to the radio</source>
+            <translation>Écouter la radio</translation>
+        </message>
+        <message>
+            <source>Receive audio</source>
+            <translation>Audio réception</translation>
+        </message>
+        <message>
+            <source>Receive audio device</source>
+            <translation>Périphérique audio de réception</translation>
+        </message>
+        <message>
+            <source>Sample rate</source>
+            <translation>Échantillonnage</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Vitesse</translation>
+        </message>
+        <message>
+            <source>1200 baud (VHF APRS)</source>
+            <translation>1200 bauds (APRS VHF)</translation>
+        </message>
+        <message>
+            <source>300 baud (HF APRS)</source>
+            <translation>300 bauds (APRS HF)</translation>
+        </message>
+        <message>
+            <source>PTT</source>
+            <translation>PTT</translation>
+        </message>
+        <message>
+            <source>VOX (no PTT line)</source>
+            <translation>VOX (pas de ligne PTT)</translation>
+        </message>
+        <message>
+            <source>Serial port, RTS</source>
+            <translation>Port série, RTS</translation>
+        </message>
+        <message>
+            <source>Serial port, DTR</source>
+            <translation>Port série, DTR</translation>
+        </message>
+        <message>
+            <source>CM108 GPIO (USB sound card)</source>
+            <translation>GPIO CM108 (carte son USB)</translation>
+        </message>
+        <message>
+            <source>Serial port</source>
+            <translation>Port série</translation>
+        </message>
+        <message>
+            <source>GPIO</source>
+            <translation>GPIO</translation>
+        </message>
+        <message>
+            <source>3 on most interfaces</source>
+            <translation>3 sur la plupart des interfaces</translation>
+        </message>
+        <message>
+            <source>CM108 GPIO pin</source>
+            <translation>Broche GPIO du CM108</translation>
+        </message>
+        <message>
+            <source>HID device</source>
+            <translation>Périphérique HID</translation>
+        </message>
+        <message>
+            <source>found automatically</source>
+            <translation>trouvé automatiquement</translation>
+        </message>
+        <message>
+            <source>CM108 HID device</source>
+            <translation>Périphérique HID du CM108</translation>
+        </message>
+        <message>
+            <source>TX delay</source>
+            <translation>TX delay</translation>
+        </message>
+        <message>
+            <source>ms of flags before the data</source>
+            <translation>ms de fanions avant les données</translation>
+        </message>
+        <message>
+            <source>TX delay in milliseconds</source>
+            <translation>TX delay en millisecondes</translation>
+        </message>
+        <message>
+            <source>TX tail</source>
+            <translation>TX tail</translation>
+        </message>
+        <message>
+            <source>ms of flags after the data</source>
+            <translation>ms de fanions après les données</translation>
+        </message>
+        <message>
+            <source>TX tail in milliseconds</source>
+            <translation>TX tail en millisecondes</translation>
+        </message>
+        <message>
+            <source>File</source>
+            <translation>Fichier</translation>
+        </message>
+        <message>
+            <source>full path of direwolf.conf</source>
+            <translation>chemin complet de direwolf.conf</translation>
+        </message>
+        <message>
+            <source>Dire Wolf configuration file</source>
+            <translation>Fichier de configuration Dire Wolf</translation>
+        </message>
+        <message>
+            <source>CHANNEL the objects are sent on</source>
+            <translation>CHANNEL sur lequel les objets sont émis</translation>
+        </message>
+        <message>
+            <source>Dire Wolf channel</source>
+            <translation>Canal Dire Wolf</translation>
+        </message>
+        <message>
+            <source>The modem hears the channel and waits for it to be clear before transmitting, as Dire Wolf does on its own.</source>
+            <translation>Le modem écoute le canal et attend qu'il soit libre avant d'émettre, comme Dire Wolf seul.</translation>
+        </message>
+        <message>
+            <source>Transmit only: the modem does not listen, its input is silence. Use it when the 406 MHz receiver takes the sound card input (a phone, or one sound card for both).</source>
+            <translation>Émission seule : le modem n'écoute pas, son entrée est du silence. À utiliser quand le récepteur 406 MHz occupe l'entrée de la carte son (un téléphone, ou une seule carte son pour les deux).</translation>
+        </message>
+        <message>
+            <source>PTT through the first CM108 USB sound card found.</source>
+            <translation>PTT par la première carte son USB CM108 trouvée.</translation>
+        </message>
+        <message>
+            <source>PTT through the first USB serial adapter found (CDC, FTDI, CP210x, CH34x, PL2303).</source>
+            <translation>PTT par le premier adaptateur série USB trouvé (CDC, FTDI, CP210x, CH34x, PL2303).</translation>
+        </message>
+        <message>
+            <source>Android asks for permission the first time.</source>
+            <translation>Android demande l'autorisation la première fois.</translation>
+        </message>
+        <message>
+            <source>USB devices: %1</source>
+            <translation>Périphériques USB : %1</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>aucun</translation>
+        </message>
+        <message>
+            <source>DCD</source>
+            <translation>DCD</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n frame(s) sent</source>
+            <translation>
+                <numerusform>%n trame émise</numerusform>
+                <numerusform>%n trames émises</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n heard</source>
+            <translation>
+                <numerusform>%n entendue</numerusform>
+                <numerusform>%n entendues</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Sound cards</source>
+            <translation>Cartes son</translation>
+        </message>
+        <message>
+            <source>Read the list of sound cards again</source>
+            <translation>Relire la liste des cartes son</translation>
+        </message>
+        <message>
+            <source>Hide direwolf.conf</source>
+            <translation>Masquer direwolf.conf</translation>
+        </message>
+        <message>
+            <source>Show direwolf.conf</source>
+            <translation>Afficher direwolf.conf</translation>
+        </message>
+        <message>
+            <source>Written to %1 when the modem starts.</source>
+            <translation>Écrit dans %1 au démarrage du modem.</translation>
+        </message>
+        <message>
+            <source>Radio channel</source>
+            <translation>Canal radio</translation>
+        </message>
+    </context>
+    <context>
+        <name>ModemConfig</name>
+        <message>
+            <source>No valid callsign: the modem configuration says MYCALL N0CALL.</source>
+            <translation>Pas d'indicatif valide : la configuration du modem indique MYCALL N0CALL.</translation>
+        </message>
+        <message>
+            <source>The output sound card "%1" is not connected.</source>
+            <translation>La carte son de sortie « %1 » n'est pas branchée.</translation>
+        </message>
+        <message>
+            <source>The input sound card "%1" is not connected.</source>
+            <translation>La carte son d'entrée « %1 » n'est pas branchée.</translation>
         </message>
     </context>
     <context>
@@ -1400,6 +1689,10 @@ PM ±1,1 rad, audio USB : récepteur en USB, tonalité de porteuse entre environ
             <source>Start decoding</source>
             <translation>Démarrer le décodage</translation>
         </message>
+        <message>
+            <source>Modem</source>
+            <translation>Modem</translation>
+        </message>
     </context>
     <context>
         <name>main</name>
@@ -1469,6 +1762,26 @@ PM ±1,1 rad, audio USB : récepteur en USB, tonalité de porteuse entre environ
         <message>
             <source>Invalid RF path "%1": sent without digipeater path</source>
             <translation>Chemin RF "%1" invalide : envoi sans chemin de digipeaters</translation>
+        </message>
+        <message>
+            <source>No TNC selected</source>
+            <translation>Aucun TNC choisi</translation>
+        </message>
+        <message>
+            <source>Set a valid callsign first</source>
+            <translation>Indiquez d'abord un indicatif valide</translation>
+        </message>
+        <message>
+            <source>Test packet not sent</source>
+            <translation>Paquet de test non émis</translation>
+        </message>
+        <message>
+            <source>Test packet sent via %1</source>
+            <translation>Paquet de test émis via %1</translation>
+        </message>
+        <message>
+            <source>Test packet sent via %1 at %2</source>
+            <translation>Paquet de test émis via %1 à %2</translation>
         </message>
     </context>
     <context>
@@ -1553,6 +1866,91 @@ PM ±1,1 rad, audio USB : récepteur en USB, tonalité de porteuse entre environ
         <message>
             <source>406 frame %1 (%2) - %3 - BCH %4+%5 - %6</source>
             <translation>Trame 406 %1 (%2) - %3 - BCH %4+%5 - %6</translation>
+        </message>
+    </context>
+    <context>
+        <name>sargate::IntegratedModem</name>
+        <message>
+            <source>Cannot read %1</source>
+            <translation>Impossible de lire %1</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Désactivé</translation>
+        </message>
+        <message>
+            <source>Starting Dire Wolf %1</source>
+            <translation>Démarrage de Dire Wolf %1</translation>
+        </message>
+        <message>
+            <source>Running, %1</source>
+            <translation>En marche, %1</translation>
+        </message>
+        <message>
+            <source>Running, %1, transmit only</source>
+            <translation>En marche, %1, émission seule</translation>
+        </message>
+        <message numerus="yes">
+            <source>Integrated modem turned off: %n frame(s) not sent</source>
+            <translation>
+                <numerusform>Modem intégré arrêté : %n trame non émise</numerusform>
+                <numerusform>Modem intégré arrêté : %n trames non émises</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>The modem configuration file %1 does not exist</source>
+            <translation>Le fichier de configuration du modem %1 n'existe pas</translation>
+        </message>
+        <message>
+            <source>Integrated modem: %1 declares no CHANNEL %2, the channel frames are sent on</source>
+            <translation>Modem intégré : %1 ne déclare pas de CHANNEL %2, le canal d'émission des trames</translation>
+        </message>
+        <message>
+            <source>Integrated modem: %1</source>
+            <translation>Modem intégré : %1</translation>
+        </message>
+        <message>
+            <source>The modem configuration could not be written: %1</source>
+            <translation>La configuration du modem n'a pas pu être écrite : %1</translation>
+        </message>
+        <message>
+            <source>Integrated modem: starting Dire Wolf %1 with %2</source>
+            <translation>Modem intégré : démarrage de Dire Wolf %1 avec %2</translation>
+        </message>
+        <message>
+            <source>%1 - next attempt in %2 s</source>
+            <translation>%1 - nouvel essai dans %2 s</translation>
+        </message>
+        <message>
+            <source>Integrated modem: channel %1 is not a radio channel of the configuration, nothing can be sent</source>
+            <translation>Modem intégré : le canal %1 n'est pas un canal radio de la configuration, rien ne peut être émis</translation>
+        </message>
+        <message>
+            <source>Integrated modem running: %1, channel %2</source>
+            <translation>Modem intégré en marche : %1, canal %2</translation>
+        </message>
+        <message>
+            <source>Dire Wolf could not start: %1</source>
+            <translation>Dire Wolf n'a pas pu démarrer : %1</translation>
+        </message>
+        <message>
+            <source>Dire Wolf stopped after a fault%1</source>
+            <translation>Dire Wolf s'est arrêté après une erreur%1</translation>
+        </message>
+        <message>
+            <source>Integrated modem stopped</source>
+            <translation>Modem intégré arrêté</translation>
+        </message>
+        <message>
+            <source>Integrated modem: the frame was refused (channel %1)</source>
+            <translation>Modem intégré : trame refusée (canal %1)</translation>
+        </message>
+        <message numerus="yes">
+            <source>Integrated modem not running yet: frame held (%n waiting)</source>
+            <translation>
+                <numerusform>Modem intégré pas encore en marche : trame en attente (%n en attente)</numerusform>
+                <numerusform>Modem intégré pas encore en marche : trame en attente (%n en attente)</numerusform>
+            </translation>
         </message>
     </context>
     <context>

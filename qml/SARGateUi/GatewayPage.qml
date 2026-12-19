@@ -3,9 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import SARGate.Backend
 
-// APRS output: station, TNC link, APRS-IS link, relay rules and sent packets.
+// APRS output: station, TNC link (external TNC or the integrated modem),
+// APRS-IS link, relay rules and sent packets.
 Item {
     id: page
+
+    // Gateway.tncMode: 0 off, 1 KISS TCP, 2 AGWPE TCP, 3 integrated modem
+    readonly property bool tcpTnc: Gateway.tncMode === 1 || Gateway.tncMode === 2
+    property string testResult
 
     function stateColor(s) {
         return s === 2 ? Theme.ok : s === 3 ? Theme.onAir : s === 1 ? Theme.warn : Theme.textFaint
@@ -36,7 +41,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     visible: !Theme.compact
-                    text: qsTr("Each decoded beacon with an encoded position is sent as an APRS object, on RF through a TNC program (Direwolf, UZ7HO SoundModem...) and/or on APRS-IS.")
+                    text: qsTr("Each decoded beacon with an encoded position is sent as an APRS object, on RF through the integrated modem (Dire Wolf built in) or a TNC program (Direwolf, UZ7HO SoundModem...), and/or on APRS-IS.")
                     color: Theme.textDim
                     wrapMode: Text.WordWrap
                 }
@@ -153,14 +158,14 @@ Item {
                         FieldLabel { text: qsTr("Link") }
                         ComboBox {
                             Layout.fillWidth: true
-                            model: [qsTr("Off"), qsTr("KISS TCP"), qsTr("AGWPE TCP")]
+                            model: [qsTr("Off"), qsTr("KISS TCP"), qsTr("AGWPE TCP"), qsTr("Integrated modem (Dire Wolf)")]
                             currentIndex: Gateway.tncMode
                             onActivated: index => Gateway.tncMode = index
                         }
 
-                        FieldLabel { text: qsTr("Host"); visible: Gateway.tncMode !== 0 }
+                        FieldLabel { text: qsTr("Host"); visible: page.tcpTnc }
                         TextField {
-                            visible: Gateway.tncMode !== 0
+                            visible: page.tcpTnc
                             Layout.fillWidth: true
                             text: Gateway.tncMode === 2 ? Gateway.agwHost : Gateway.kissHost
                             font.family: Theme.mono
@@ -168,9 +173,9 @@ Item {
                             onEditingFinished: Gateway.tncMode === 2 ? Gateway.agwHost = text : Gateway.kissHost = text
                         }
 
-                        FieldLabel { text: qsTr("TCP port"); visible: Gateway.tncMode !== 0 }
+                        FieldLabel { text: qsTr("TCP port"); visible: page.tcpTnc }
                         NumberField {
-                            visible: Gateway.tncMode !== 0
+                            visible: page.tcpTnc
                             value: Gateway.tncMode === 2 ? Gateway.agwPort : Gateway.kissPort
                             from: 1; to: 65535
                             fieldWidth: 90
@@ -178,9 +183,9 @@ Item {
                             onCommitted: v => Gateway.tncMode === 2 ? Gateway.agwPort = Math.round(v) : Gateway.kissPort = Math.round(v)
                         }
 
-                        FieldLabel { text: Gateway.tncMode === 2 ? qsTr("Radio port") : qsTr("KISS channel"); visible: Gateway.tncMode !== 0 }
+                        FieldLabel { text: Gateway.tncMode === 2 ? qsTr("Radio port") : qsTr("KISS channel"); visible: page.tcpTnc }
                         NumberField {
-                            visible: Gateway.tncMode !== 0
+                            visible: page.tcpTnc
                             value: Gateway.tncMode === 2 ? Gateway.agwRadioPort : Gateway.kissChannel
                             from: 0; to: Gateway.tncMode === 2 ? 255 : 15
                             fieldWidth: 70
@@ -218,10 +223,33 @@ Item {
                             wrapMode: Text.WordWrap
                         }
                         Button {
-                            text: qsTr("Reconnect")
+                            text: Gateway.tncMode === 3 ? qsTr("Restart") : qsTr("Reconnect")
                             onClicked: Gateway.reconnect()
                         }
                     }
+                    RowLayout {
+                        visible: Gateway.tncMode !== 0
+                        Layout.fillWidth: true
+                        Button {
+                            text: qsTr("Test transmission")
+                            enabled: Gateway.callsignValid
+                            onClicked: page.testResult = Gateway.sendTestPacket()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Sends an APRS status packet (\">SARGate ... test\") on the air, to check the audio level and the PTT")
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: Gateway.callsignValid ? page.testResult : qsTr("Set a valid callsign first")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.fontSmall
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+
+                ModemCard {
+                    Layout.fillWidth: true
+                    visible: Gateway.tncMode === 3
                 }
 
                 Card {

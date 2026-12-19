@@ -1,0 +1,8 @@
+# SARGate: PTT through the GPIO of a CM108/CM119 USB sound card (Digirig and
+# most "USB sound card" radio interfaces).  The integrated modem writes to
+# the card's /dev/hidraw node; this rule lets the "audio" group, the group
+# that may use the sound cards, reach it.  Same devices as the rule Dire
+# Wolf ships (99-direwolf-cmedia.rules): C-Media chips, and the "All In One
+# Cable".
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d8c", GROUP="audio", MODE="0660"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", GROUP="audio", MODE="0660"

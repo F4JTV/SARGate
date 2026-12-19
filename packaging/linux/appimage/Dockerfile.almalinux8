@@ -13,7 +13,7 @@ RUN dnf -y install dnf-plugins-core epel-release \
  && dnf config-manager --set-enabled powertools \
  && dnf -y install \
         gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ gcc-toolset-13-binutils \
-        make git file findutils which xz \
+        make git patch file findutils which xz \
         python3.11 python3.11-pip \
         mesa-libGL-devel mesa-libEGL-devel libglvnd-devel \
         libxkbcommon-devel libxkbcommon-x11 \
@@ -21,7 +21,9 @@ RUN dnf -y install dnf-plugins-core epel-release \
         libX11 libX11-xcb libxcb libSM libICE \
         xcb-util xcb-util-cursor xcb-util-image xcb-util-keysyms \
         xcb-util-renderutil xcb-util-wm \
-        pulseaudio-libs pulseaudio-libs-glib2 alsa-lib \
+        pulseaudio-libs pulseaudio-libs-glib2 alsa-lib alsa-lib-devel systemd-devel \
+        libXrandr libXext libXfixes libXrender libXi \
+        libdrm mesa-libgbm libva \
  && dnf clean all
 
 # CMake < 4: Qt 6.8's CMake files predate CMake 4.
@@ -32,6 +34,19 @@ RUN python3.11 -m pip install --no-cache-dir "aqtinstall>=3.2" "cmake>=3.24,<4" 
  && test -d /opt/qt/current/qml/QtQuick/Controls \
  && test -d /opt/qt/current/plugins/multimedia \
  && rm -f /tmp/aqtinstall.log
+
+# The FFmpeg media plugin of Qt Multimedia links X11 libraries (screen
+# capture) that a minimal image lacks, and linuxdeploy stops at the first
+# missing one. Check every Multimedia library now and list all that is missing.
+RUN missing="$(for f in /opt/qt/current/plugins/multimedia/*.so \
+                        /opt/qt/current/lib/libQt6Multimedia.so.6 \
+                        /opt/qt/current/lib/libav*.so.* /opt/qt/current/lib/libsw*.so.*; do \
+                   [ -e "$f" ] && LD_LIBRARY_PATH=/opt/qt/current/lib ldd "$f"; \
+               done 2>/dev/null | awk '/not found/ {print $1}' | sort -u)" \
+ && if [ -n "$missing" ]; then \
+        echo "Qt Multimedia needs libraries missing from the image:" $missing >&2; \
+        exit 1; \
+    fi
 
 ENV PATH=/opt/rh/gcc-toolset-13/root/usr/bin:/usr/local/bin:$PATH \
     SARGATE_QMAKE=/opt/qt/current/bin/qmake

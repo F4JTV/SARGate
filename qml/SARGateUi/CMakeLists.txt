@@ -19,6 +19,7 @@ qt_add_qml_module(sargate_ui
         LogPage.qml
         Main.qml
         MenuButton.qml
+        ModemCard.qml
         NavButton.qml
         NavRail.qml
         NumberField.qml

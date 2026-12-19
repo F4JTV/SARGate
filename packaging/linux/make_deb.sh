@@ -47,7 +47,7 @@ if command -v dpkg-shlibdeps >/dev/null 2>&1; then
 fi
 if [[ -z "$SHLIBS" ]]; then
     SHLIBS="libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6network6t64 | libqt6network6, \
-libqt6qml6, libqt6quick6, libqt6quickcontrols2-6, libqt6multimedia6"
+libqt6qml6, libqt6quick6, libqt6quickcontrols2-6, libqt6multimedia6, libasound2t64 | libasound2, libudev1"
 fi
 
 # Loaded at run time, so dpkg-shlibdeps cannot see them.
@@ -65,14 +65,28 @@ Architecture: $ARCH
 Installed-Size: $SIZE_KB
 Depends: $SHLIBS, $EXTRA
 Recommends: pulseaudio-utils | pipewire-pulse
-Suggests: direwolf
 Maintainer: SARGate contributors <sargate@localhost>
 Description: Cospas-Sarsat 406 MHz beacon decoder and APRS gateway
  Decodes first-generation Cospas-Sarsat 406 MHz distress beacons (EPIRB, ELT,
  PLB) from receiver audio: FM Biphase-L and PM +/-1.1 rad, NFM or USB audio.
- The position of each decoded beacon is sent as an APRS object through a TNC
- program (KISS TCP or AGWPE, e.g. Direwolf) and/or to APRS-IS.
+ The position of each decoded beacon is sent as an APRS object on the air,
+ through the integrated modem (Dire Wolf 1.8.1 built in, PTT by VOX, serial
+ RTS/DTR or CM108 GPIO) or an external TNC program (KISS TCP or AGWPE), and/or
+ to APRS-IS.
 EOF
+
+# Reload the udev rules, so a CM108 sound card plugged in after the
+# installation gets the PTT permissions at once.
+cat > "$STAGE/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ] && command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=hidraw >/dev/null 2>&1 || true
+fi
+exit 0
+EOF
+chmod 0755 "$STAGE/DEBIAN/postinst"
 
 cat > "$STAGE/usr/share/doc/sargate/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
@@ -82,6 +96,11 @@ Files: *
 Copyright: SARGate contributors
 License: GPL-3.0-or-later
  On Debian systems the full text is in /usr/share/common-licenses/GPL-3.
+
+Files: integrated modem (Dire Wolf 1.8.1, https://github.com/wb2osz/direwolf)
+Copyright: John Langner, WB2OSZ, and the Dire Wolf contributors
+License: GPL-2.0-or-later
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-2.
 EOF
 
 mkdir -p "$DIST"

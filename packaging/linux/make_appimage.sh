@@ -232,6 +232,11 @@ qt6-qpa-plugins libxcb-cursor0"
     local generator=()
     command -v ninja >/dev/null 2>&1 && generator=(-G Ninja)
 
+    # The integrated modem: Dire Wolf 1.8.1 sources, fetched and patched once
+    # (kept in external/direwolf, so a container build reuses a host fetch).
+    log "Dire Wolf sources"
+    "$ROOT/scripts/fetch_direwolf.sh"
+
     log "Configuring"
     cmake -S "$ROOT" -B "$build" "${generator[@]}" \
         -DCMAKE_BUILD_TYPE=Release \
