@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.16)
 project(SARGate
     VERSION 1.0.0
     DESCRIPTION "Cospas-Sarsat 406 MHz beacon decoder and APRS gateway"
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 set(CMAKE_CXX_STANDARD 17)
@@ -43,14 +43,44 @@ else()
     target_compile_options(sargate_core PRIVATE -Wall -Wextra)
 endif()
 
+# ---- Integrated modem: Dire Wolf 1.8.1 compiled in ----
+# The sources come from scripts/fetch_direwolf.sh (external/direwolf, with
+# patches/direwolf applied); the embedding layer is in src/modem.  Dire
+# Wolf is GPL-2.0-or-later, which GPL-3.0-or-later SARGate may include.
+include(cmake/DirewolfCore.cmake)
+
+# The Qt side of the modem (Qt Core only), shared by the application and
+# the modem test.  AppLog comes along: the modem writes to it.
+add_library(sargate_modem STATIC
+    src/app/AppLog.cpp
+    src/app/AppLog.h
+    src/modem/AndroidPtt.cpp
+    src/modem/AndroidPtt.h
+    src/modem/AudioDevices.cpp
+    src/modem/AudioDevices.h
+    src/modem/DirewolfEngine.cpp
+    src/modem/DirewolfEngine.h
+    src/modem/IntegratedModem.cpp
+    src/modem/IntegratedModem.h
+    src/modem/ModemConfig.cpp
+    src/modem/ModemConfig.h
+)
+target_link_libraries(sargate_modem PUBLIC direwolf_core Qt6::Core)
+if(WIN32)
+    target_link_libraries(sargate_modem PUBLIC winmm)
+endif()
+if(MSVC)
+    target_compile_options(sargate_modem PRIVATE /utf-8)
+endif()
+
 # ---- QML user interface module ----
 add_subdirectory(qml/SARGateUi)
 
 # ---- Application ----
 qt_add_executable(sargate
     src/main.cpp
-    src/app/AppLog.cpp
-    src/app/AppLog.h
+    src/app/AndroidSystem.cpp
+    src/app/AndroidSystem.h
     src/app/AprsGateway.cpp
     src/app/AprsGateway.h
     src/app/AudioEngine.cpp
@@ -80,6 +110,7 @@ qt_add_resources(sargate "sargate_icons"
 file(GLOB SARGATE_TR_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/modem/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/SARGateUi/*.qml
 )
 qt_add_translations(sargate
@@ -108,6 +139,7 @@ endif()
 
 target_link_libraries(sargate PRIVATE
     sargate_core
+    sargate_modem
     sargate_uiplugin
     Qt6::Gui
     Qt6::Multimedia
@@ -134,9 +166,15 @@ if(ANDROID)
         QT_ANDROID_VERSION_CODE 1
     )
     # Explicit as well (Qt 6.7+), in case a Qt build does not list them.
+    # build_android.sh also writes them into the manifest it derives from
+    # Qt's template, with the foreground service that keeps the receiver
+    # and the integrated modem running with the screen off.
     if(COMMAND qt_add_android_permission)
-        qt_add_android_permission(sargate NAME android.permission.RECORD_AUDIO)
-        qt_add_android_permission(sargate NAME android.permission.INTERNET)
+        foreach(_perm RECORD_AUDIO INTERNET MODIFY_AUDIO_SETTINGS WAKE_LOCK ACCESS_WIFI_STATE
+                      POST_NOTIFICATIONS FOREGROUND_SERVICE FOREGROUND_SERVICE_MICROPHONE
+                      FOREGROUND_SERVICE_SPECIAL_USE FOREGROUND_SERVICE_DATA_SYNC)
+            qt_add_android_permission(sargate NAME android.permission.${_perm})
+        endforeach()
     endif()
 endif()
 
@@ -156,6 +194,11 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     )
     install(FILES resources/icons/sargate.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    )
+    # PTT through the GPIO of a CM108/CM119 USB sound card (Digirig and
+    # friends): the modem writes to its /dev/hidraw node.
+    install(FILES packaging/linux/99-sargate-cm108.rules
+        DESTINATION lib/udev/rules.d
     )
 endif()
 
@@ -186,4 +229,10 @@ if(SARGATE_BUILD_TESTS AND NOT ANDROID)
     add_test(NAME decoder COMMAND sargate_test_decoder 2)
     add_test(NAME geo COMMAND sargate_test_geo)
     add_test(NAME aprs COMMAND sargate_test_aprs)
+    # The integrated modem: generated direwolf.conf, then the core started,
+    # a frame sent and the core restarted, on the "null" sound device (no
+    # sound card needed: ALSA's null device, Linux only).
+    add_executable(sargate_test_modem tests/test_modem.cpp)
+    target_link_libraries(sargate_test_modem PRIVATE sargate_core sargate_modem)
+    add_test(NAME modem COMMAND sargate_test_modem)
 endif()

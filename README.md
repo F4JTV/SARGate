@@ -8,7 +8,9 @@ Raspberry Pi OS) and Android. It decodes first-generation Cospas-Sarsat
 sound card input or a virtual audio cable from an SDR program - and relays the
 position of each decoded beacon as an APRS object:
 
-* on RF, through a TNC program such as Direwolf (KISS TCP or AGWPE TCP),
+* on RF, through the **integrated modem** (Dire Wolf 1.8.1 compiled into
+  SARGate: no other program to install, on Android too) or an external TNC
+  program such as Direwolf (KISS TCP or AGWPE TCP),
 * on APRS-IS,
 * or both.
 
@@ -161,9 +163,62 @@ N0CALL-10>APZ406,WIDE1-1,WIDE2-1:;227006789*181752z4341.73N/00716.33Es406 EPIRB 
 
 ### TNC (RF)
 
-Choose **KISS TCP** or **AGWPE TCP** on the APRS gateway page. Defaults match
-Direwolf: KISS on port 8001, AGWPE on port 8000, both on `127.0.0.1`. A minimal
-Direwolf configuration for a separate VHF transceiver:
+The **Link** of the TNC card on the APRS gateway page chooses how the objects
+reach the air:
+
+| Link | What sends the packets |
+|---|---|
+| Integrated modem (Dire Wolf) | Dire Wolf 1.8.1 built into SARGate, on a sound card of its own choice |
+| KISS TCP | an external TNC program, e.g. Direwolf on `127.0.0.1:8001` |
+| AGWPE TCP | an external TNC program, e.g. Direwolf on `127.0.0.1:8000` |
+
+**Test transmission** sends an APRS status packet (`>SARGate <version> 406
+MHz gateway test`) through the chosen link, to check the audio level and the
+PTT. The digipeater path (`WIDE1-1,WIDE2-1` by default) can be emptied for
+direct transmission.
+
+#### Integrated modem
+
+<img src="docs/screenshots/modem.png" width="640" alt="Integrated modem settings">
+
+The integrated modem is Dire Wolf 1.8.1 (https://github.com/wb2osz/direwolf)
+compiled into the application, through the embedded core of AX25Chess. Its
+`direwolf.conf` is written from the settings of the *Integrated modem* card
+each time it starts:
+
+| Setting | Notes |
+|---|---|
+| Transmit audio | sound card of the VHF transmitter (ALSA card on Linux, device name on Windows, the system route on Android) |
+| Listen to the radio | receive audio for Dire Wolf's carrier detect: it waits for a clear channel before transmitting. **Off = transmit only**: the modem input is silence and the sound card input stays free for the 406 MHz receiver (default on Android, where the phone has one input) |
+| Receive audio | sound card the modem listens on, when listening |
+| Speed | 1200 baud (VHF APRS) or 300 baud (HF APRS) |
+| PTT | VOX, serial port RTS or DTR, or CM108 GPIO (USB sound card interfaces such as the Digirig) |
+| TX delay, TX tail | flags before and after the data, in ms |
+
+Choose **My own direwolf.conf** to load a file of your own instead (any
+`ADEVICE`, `PTT RIG` excepted unless built with Hamlib, several channels...)
+and the channel the objects go out on. **Show direwolf.conf** displays the file
+the modem loads.
+
+The modem keeps running while it is the link in use. A failed start (a USB
+sound card unplugged, say) or a fault is retried after 5 s, then 10, 20, up to
+a minute, so an unattended gateway recovers on its own; objects decoded
+meanwhile wait for it. The activity log shows Dire Wolf's own messages and
+every frame it transmits.
+
+On Linux, the serial PTT needs the user in the `dialout` group, and the CM108
+PTT write access to `/dev/hidraw*`: the .deb installs a udev rule
+(`99-sargate-cm108.rules`) that gives it to the `audio` group.
+
+On Android, the PTT goes through the USB host API: the first CM108 sound card
+or USB serial adapter (CDC-ACM, FTDI, CP210x, CH34x, PL2303) found; Android
+asks for permission the first time. A foreground service keeps the receiver,
+the modem and APRS-IS running with the screen off.
+
+#### External TNC
+
+Defaults match Direwolf: KISS on port 8001, AGWPE on port 8000, both on
+`127.0.0.1`. A minimal Direwolf configuration for a separate VHF transceiver:
 
 ```
 ADEVICE plughw:1,0
@@ -176,8 +231,7 @@ AGWPORT 8000
 ```
 
 SARGate reconnects on its own and queues the last packets while the TNC is
-unreachable. The digipeater path (`WIDE1-1,WIDE2-1` by default) can be emptied
-for direct transmission.
+unreachable.
 
 ### APRS-IS
 
@@ -218,6 +272,14 @@ in SARGate. The same commands work with PipeWire (`pipewire-pulse`).
 Qt 6.4 or newer with **Qt Multimedia** and **Qt Linguist tools** (for the
 translation). Ubuntu 24.04 and Raspberry Pi OS Bookworm ship Qt 6.4.2.
 
+The integrated modem is built from the Dire Wolf **1.8.1** sources, which
+`scripts/fetch_direwolf.sh` clones into `external/direwolf` and patches with
+`patches/direwolf` (git, patch and network access are needed once; every build
+script runs it). The patches let the core be stopped and started again inside
+the application, and add a `null` audio input: silence at the real sample rate,
+for the transmit-only mode. On Linux the core needs the ALSA and udev
+development files (`libasound2-dev libudev-dev`).
+
 ### Linux (Ubuntu 24.04, Debian 12/13)
 
 ```sh
@@ -251,10 +313,25 @@ The container build gives an AppImage that runs on glibc 2.28+ (x86_64,
 AlmaLinux 8 + official Qt 6.8 with Qt Multimedia) or 2.36+ (aarch64, Debian
 12). linuxdeploy and its Qt plugin are downloaded on the first run.
 
+The container image is built once and reused. After a change to a Dockerfile
+in `packaging/linux/appimage/`, rebuild it:
+
+```sh
+packaging/linux/make_appimage.sh --rebuild-image
+```
+
+The x86_64 image checks that every library needed by Qt Multimedia and its
+FFmpeg plugin is installed, and lists the missing ones if not. The images also
+carry the ALSA and udev development files of the integrated modem: an image
+built before it must be rebuilt once with `--rebuild-image`.
+
 ### Windows (installer + portable)
 
 From the "x64 Native Tools Command Prompt for VS 2022", with Qt for MSVC 2022
-64-bit including Qt Multimedia, and Inno Setup 6:
+64-bit including Qt Multimedia, Inno Setup 6, git, and the Visual Studio
+component **C++ Clang Compiler for Windows**: the Dire Wolf sources use GCC
+extensions that `cl.exe` refuses, so the script compiles the whole project with
+`clang-cl` (MSVC ABI, compatible with the Qt MSVC binaries), as AX25Chess does:
 
 ```bat
 set QTDIR=C:\Qt\6.8.3\msvc2022_64
@@ -273,6 +350,10 @@ export QT_ANDROID=~/Qt/6.8.3/android_arm64_v8a   # with Qt Multimedia
 export ANDROID_SDK_ROOT=~/Android/Sdk
 packaging/android/build_android.sh               # dist/SARGate-<version>-android-arm64-v8a.apk
 ```
+
+The integrated modem uses Oboe for its audio (fetched from GitHub by CMake)
+and the USB host API for its PTT. The script derives `android/AndroidManifest.xml`
+from Qt's template and adds the foreground service and the USB host feature.
 
 ### Tests
 
@@ -293,8 +374,14 @@ noise. `tests/test_aprs.cpp` checks the object format, passcode, AX.25, KISS
 and AGWPE encodings, and `tests/test_geo.cpp` the position formats (reference
 table regenerated with `tests/tools/gen_geo_reference.py`).
 
+`tests/test_modem.cpp` checks the generated `direwolf.conf`, then, on Linux,
+starts the embedded core on ALSA's `null` device, sends a frame (PTT keyed and
+released), checks the idle load of the `null` input, restarts the core three
+times and stops it. Given an ALSA output device (a `file` PCM), it writes the
+transmitted audio there, which Dire Wolf's `atest` decodes.
+
 `demo.wav` can be played into a virtual cable to try the whole chain
-(decoder, Direwolf, APRS-IS) without a receiver.
+(decoder, integrated modem or Direwolf, APRS-IS) without a receiver.
 
 ### Translation
 
@@ -320,6 +407,13 @@ src/core/      decoder and APRS encoding, plain C++17 (no Qt)
 src/app/       Qt services exposed to QML
   AudioEngine  audio capture in a worker thread (Qt Multimedia)
   DecoderService, BeaconListModel, AprsGateway, TcpLinks, UiSettings
+src/modem/     integrated modem
+  IntegratedModem, ModemConfig   settings, direwolf.conf, restarts (QML "Modem")
+  DirewolfEngine, dw_embed, ...  embedded Dire Wolf core (from AX25Chess)
+  audio_oboe, ptt_android, AndroidPtt   Android audio and USB PTT
+external/direwolf/  Dire Wolf 1.8.1 sources (scripts/fetch_direwolf.sh)
+patches/direwolf/   patches applied to them
+android/src/   Java side: USB PTT, foreground service
 qml/SARGateUi/ user interface (Qt Quick Controls, Fusion style)
 i18n/          French translation
 packaging/     Linux (.deb, AppImage), Windows (Inno Setup), Android
@@ -329,3 +423,6 @@ tests/         decoder and APRS tests, reference generator
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+The integrated modem is Dire Wolf by John Langner, WB2OSZ, GPL-2.0-or-later,
+and its embedding layer comes from AX25Chess (GPL-2.0-or-later).

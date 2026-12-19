@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SARGate - Cospas-Sarsat 406 MHz beacon decoder and APRS gateway.
+#include "app/AndroidSystem.h"
 #include "app/AppLog.h"
 #include "app/AprsGateway.h"
 #include "app/AudioEngine.h"
 #include "app/DecoderService.h"
 #include "app/UiSettings.h"
+#include "modem/IntegratedModem.h"
 
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -44,7 +46,8 @@ int main(int argc, char *argv[])
     ui.applyLanguage();
 
     sargate::AppLog log;
-    sargate::AprsGateway gateway(&log);
+    sargate::IntegratedModem modem(&log);
+    sargate::AprsGateway gateway(&log, &modem);
     sargate::DecoderService decoder(&log, &gateway);
     sargate::AudioEngine audio(&log);
     QObject::connect(&audio, &sargate::AudioEngine::frameDecoded, &decoder, &sargate::DecoderService::onFrame);
@@ -59,6 +62,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance(uri, 1, 0, "Ui", &ui);
     qmlRegisterSingletonInstance(uri, 1, 0, "Log", &log);
     qmlRegisterSingletonInstance(uri, 1, 0, "Gateway", &gateway);
+    qmlRegisterSingletonInstance(uri, 1, 0, "Modem", &modem);
     qmlRegisterSingletonInstance(uri, 1, 0, "Decoder", &decoder);
     qmlRegisterSingletonInstance(uri, 1, 0, "Audio", &audio);
     qmlRegisterUncreatableType<sargate::BeaconListModel>(uri, 1, 0, "BeaconListModel",
@@ -76,6 +80,18 @@ int main(int argc, char *argv[])
         return -1;
 
     log.info(QCoreApplication::translate("main", "SARGate %1 started").arg(QCoreApplication::applicationVersion()));
+
+    // Android: a foreground service keeps the receiver and the modem going
+    // with the screen off, from the moment one of them runs until the end.
+    const auto keepAlive = [&] {
+        if (audio.running() || modem.active())
+            sargate::androidsystem::startKeepAlive();
+    };
+    QObject::connect(&audio, &sargate::AudioEngine::runningChanged, &app, keepAlive);
+    QObject::connect(&modem, &sargate::IntegratedModem::stateChanged, &app, keepAlive);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] { sargate::androidsystem::stopKeepAlive(); });
+    keepAlive();
+
     audio.startIfWanted();
     return app.exec();
 }

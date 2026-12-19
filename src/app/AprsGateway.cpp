@@ -3,6 +3,7 @@
 
 #include "../core/Aprs.h"
 #include "AppLog.h"
+#include "../modem/IntegratedModem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,14 +23,15 @@ QString qs(const std::string &s)
 
 } // namespace
 
-AprsGateway::AprsGateway(AppLog *log, QObject *parent) : QObject(parent), m_log(log)
+AprsGateway::AprsGateway(AppLog *log, IntegratedModem *modem, QObject *parent)
+    : QObject(parent), m_log(log), m_modem(modem)
 {
     m_settings.beginGroup(QStringLiteral("aprs"));
     m_callsign = m_settings.value(QStringLiteral("callsign")).toString().trimmed().toUpper();
     m_exercise = m_settings.value(QStringLiteral("exercise"), false).toBool();
     m_symbolMode = std::clamp(m_settings.value(QStringLiteral("symbolMode"), 0).toInt(), 0, 1);
     m_reminderMin = std::clamp(m_settings.value(QStringLiteral("reminderMinutes"), 5).toInt(), 1, 60);
-    m_tncMode = std::clamp(m_settings.value(QStringLiteral("tncMode"), 1).toInt(), 0, 2);
+    m_tncMode = std::clamp(m_settings.value(QStringLiteral("tncMode"), 1).toInt(), 0, 3);
     m_kissHost = m_settings.value(QStringLiteral("kissHost"), QStringLiteral("127.0.0.1")).toString();
     m_kissPort = m_settings.value(QStringLiteral("kissPort"), 8001).toInt();
     m_kissChannel = std::clamp(m_settings.value(QStringLiteral("kissChannel"), 0).toInt(), 0, 15);
@@ -50,6 +52,7 @@ AprsGateway::AprsGateway(AppLog *log, QObject *parent) : QObject(parent), m_log(
             error ? m_log->warning(t) : m_log->info(t);
         });
     }
+    connect(m_modem, &IntegratedModem::stateChanged, this, &AprsGateway::statusChanged);
     applyLinks();
 }
 
@@ -63,8 +66,10 @@ void AprsGateway::applyLinks()
 {
     const QString call = callsignValid() ? m_callsign : QString();
     m_agw.setCallsign(call);
-    m_kiss.configure(m_kissHost, static_cast<quint16>(m_kissPort), m_tncMode == 1);
-    m_agw.configure(m_agwHost, static_cast<quint16>(m_agwPort), m_tncMode == 2);
+    m_kiss.configure(m_kissHost, static_cast<quint16>(m_kissPort), m_tncMode == TncKiss);
+    m_agw.configure(m_agwHost, static_cast<quint16>(m_agwPort), m_tncMode == TncAgwpe);
+    m_modem->setCallsign(call);
+    m_modem->setActive(m_tncMode == TncModem);
     // APRS-IS needs a valid login before connecting.
     m_aprsIs.setLogin(call, effectivePasscode());
     m_aprsIs.configure(m_isServer, static_cast<quint16>(m_isPort), m_isEnabled && callsignValid());
@@ -76,6 +81,7 @@ void AprsGateway::reconnect()
     m_kiss.reconnect();
     m_agw.reconnect();
     m_aprsIs.reconnect();
+    m_modem->restart();
 }
 
 // ---- settings ----
@@ -127,7 +133,7 @@ void AprsGateway::setReminderMinutes(int v)
 
 void AprsGateway::setTncMode(int v)
 {
-    v = std::clamp(v, 0, 2);
+    v = std::clamp(v, 0, 3);
     if (v == m_tncMode)
         return;
     m_tncMode = v;
@@ -262,8 +268,9 @@ int AprsGateway::effectivePasscode() const
 int AprsGateway::tncState() const
 {
     switch (m_tncMode) {
-    case 1: return m_kiss.state();
-    case 2: return m_agw.state();
+    case TncKiss: return m_kiss.state();
+    case TncAgwpe: return m_agw.state();
+    case TncModem: return m_modem->state();
     default: return TcpLink::Off;
     }
 }
@@ -271,8 +278,9 @@ int AprsGateway::tncState() const
 QString AprsGateway::tncStatus() const
 {
     switch (m_tncMode) {
-    case 1: return m_kiss.statusText();
-    case 2: return m_agw.statusText();
+    case TncKiss: return m_kiss.statusText();
+    case TncAgwpe: return m_agw.statusText();
+    case TncModem: return m_modem->statusText();
     default: return tr("Off");
     }
 }
@@ -357,6 +365,54 @@ RelayResult AprsGateway::relay(const BeaconEvent &event)
     return r;
 }
 
+QString AprsGateway::sendRf(const std::string &src, const std::string &dst, const std::vector<std::string> &path,
+                           const std::string &info, const QString &stamp)
+{
+    namespace aprs = core::aprs;
+    QString via;
+    if (m_tncMode == TncKiss) {
+        const auto frame = aprs::kissFrame(aprs::ax25UiFrame(src, dst, path, info), m_kissChannel);
+        m_kiss.send(QByteArray(reinterpret_cast<const char *>(frame.data()), static_cast<qsizetype>(frame.size())));
+        via = QStringLiteral("KISS");
+    } else if (m_tncMode == TncAgwpe) {
+        const auto frame = aprs::agwpeUnproto(m_agwRadioPort, src, dst, path, info);
+        m_agw.send(QByteArray(reinterpret_cast<const char *>(frame.data()), static_cast<qsizetype>(frame.size())));
+        via = QStringLiteral("AGWPE");
+    } else if (m_tncMode == TncModem) {
+        const auto frame = aprs::ax25UiFrame(src, dst, path, info);
+        if (m_modem->send(QByteArray(reinterpret_cast<const char *>(frame.data()), static_cast<qsizetype>(frame.size()))))
+            via = QStringLiteral("Dire Wolf");
+    }
+    if (!via.isEmpty())
+        m_packets.prepend(stamp + QStringLiteral("  RF   ") + qs(aprs::tnc2(src, dst, path, info)));
+    return via;
+}
+
+QString AprsGateway::sendTestPacket()
+{
+    if (m_tncMode == TncOff)
+        return tr("No TNC selected");
+    if (!callsignValid())
+        return tr("Set a valid callsign first");
+    namespace aprs = core::aprs;
+    std::vector<std::string> path = aprs::splitPath(m_rfPath.toStdString());
+    if (!aprs::validRfPath(path))
+        path.clear();
+    // A station status (">" data type): it says who is testing, and is not
+    // mistaken for an object or a position.
+    const std::string info = ">SARGate " + std::string(SARGATE_VERSION) + " 406 MHz gateway test";
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const QString via = sendRf(m_callsign.toStdString(), kDestination, path, info,
+                               now.toString(QStringLiteral("HH:mm:ss'Z'")));
+    while (m_packets.size() > kMaxPackets)
+        m_packets.removeLast();
+    emit packetsChanged();
+    if (via.isEmpty())
+        return tr("Test packet not sent");
+    m_log->info(tr("Test packet sent via %1").arg(via));
+    return tr("Test packet sent via %1 at %2").arg(via, now.toString(QStringLiteral("HH:mm:ss'Z'")));
+}
+
 void AprsGateway::transmit(const BeaconEvent &event, const QString &objectName, QStringList &via)
 {
     namespace aprs = core::aprs;
@@ -374,17 +430,9 @@ void AprsGateway::transmit(const BeaconEvent &event, const QString &objectName, 
     }
 
     const QString stamp = event.utc.toString(QStringLiteral("HH:mm:ss'Z'"));
-    if (m_tncMode == 1) {
-        const auto frame = aprs::kissFrame(aprs::ax25UiFrame(src, dst, path, info), m_kissChannel);
-        m_kiss.send(QByteArray(reinterpret_cast<const char *>(frame.data()), static_cast<qsizetype>(frame.size())));
-        via << QStringLiteral("KISS");
-        m_packets.prepend(stamp + QStringLiteral("  RF   ") + qs(aprs::tnc2(src, dst, path, info)));
-    } else if (m_tncMode == 2) {
-        const auto frame = aprs::agwpeUnproto(m_agwRadioPort, src, dst, path, info);
-        m_agw.send(QByteArray(reinterpret_cast<const char *>(frame.data()), static_cast<qsizetype>(frame.size())));
-        via << QStringLiteral("AGWPE");
-        m_packets.prepend(stamp + QStringLiteral("  RF   ") + qs(aprs::tnc2(src, dst, path, info)));
-    }
+    const QString rf = sendRf(src, dst, path, info, stamp);
+    if (!rf.isEmpty())
+        via << rf;
     if (m_isEnabled) {
         const std::string line = aprs::tnc2(src, dst, {"TCPIP*"}, info);
         m_aprsIs.send(QByteArray::fromStdString(line + "\r\n"));

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // APRS gateway: turns decoded beacons into APRS objects and sends them to a
-// TNC (KISS TCP or AGWPE, e.g. Direwolf) and/or APRS-IS.
+// TNC - an external one over KISS TCP or AGWPE (e.g. Direwolf), or the
+// integrated modem (Dire Wolf compiled in) - and/or APRS-IS.
 // Exposed to QML as "Gateway".
 #pragma once
 
@@ -12,9 +13,13 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <string>
+#include <vector>
+
 namespace sargate {
 
 class AppLog;
+class IntegratedModem;
 
 class AprsGateway : public QObject
 {
@@ -25,7 +30,7 @@ class AprsGateway : public QObject
     Q_PROPERTY(bool exerciseMode READ exerciseMode WRITE setExerciseMode NOTIFY settingsChanged)
     Q_PROPERTY(int symbolMode READ symbolMode WRITE setSymbolMode NOTIFY settingsChanged)
     Q_PROPERTY(int reminderMinutes READ reminderMinutes WRITE setReminderMinutes NOTIFY settingsChanged)
-    // TNC: 0 off, 1 KISS TCP, 2 AGWPE TCP
+    // TNC: 0 off, 1 KISS TCP, 2 AGWPE TCP, 3 integrated modem
     Q_PROPERTY(int tncMode READ tncMode WRITE setTncMode NOTIFY settingsChanged)
     Q_PROPERTY(QString kissHost READ kissHost WRITE setKissHost NOTIFY settingsChanged)
     Q_PROPERTY(int kissPort READ kissPort WRITE setKissPort NOTIFY settingsChanged)
@@ -53,7 +58,10 @@ class AprsGateway : public QObject
     Q_PROPERTY(QString destination READ destination CONSTANT)
 
 public:
-    AprsGateway(AppLog *log, QObject *parent = nullptr);
+    enum TncMode { TncOff = 0, TncKiss = 1, TncAgwpe = 2, TncModem = 3 };
+    Q_ENUM(TncMode)
+
+    AprsGateway(AppLog *log, IntegratedModem *modem, QObject *parent = nullptr);
 
     QString callsign() const { return m_callsign; }
     void setCallsign(const QString &v);
@@ -109,6 +117,9 @@ public:
 
     Q_INVOKABLE void reconnect();
     Q_INVOKABLE void clearPackets();
+    // An APRS status packet on the air through the TNC in use, to check the
+    // audio level and the PTT.  Returns what happened, for the page.
+    Q_INVOKABLE QString sendTestPacket();
 
 signals:
     void settingsChanged();
@@ -124,8 +135,12 @@ private:
     void applyLinks();
     void save(const char *key, const QVariant &value);
     void transmit(const BeaconEvent &event, const QString &objectName, QStringList &via);
+    // Through the TNC in use; returns its name for "via", empty when none.
+    QString sendRf(const std::string &src, const std::string &dst, const std::vector<std::string> &path,
+                   const std::string &info, const QString &stamp);
 
     AppLog *m_log;
+    IntegratedModem *m_modem;
     QSettings m_settings;
     QString m_callsign;
     bool m_exercise = false;
